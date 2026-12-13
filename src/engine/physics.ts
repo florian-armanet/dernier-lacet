@@ -11,6 +11,16 @@ export interface Body {
   dragArea: number;
 }
 
+/** Body of a rider on the hoods or in aero position. */
+export function riderBody(
+  profile: { mass: number; dragArea: number },
+  aero: boolean,
+  params: EngineParams,
+): Body {
+  const dragFactor = aero ? params.aeroDragFactor : 1;
+  return { mass: profile.mass, dragArea: profile.dragArea * dragFactor };
+}
+
 /** Force opposing motion at a given speed, N. */
 export function resistiveForce(
   speed: number,

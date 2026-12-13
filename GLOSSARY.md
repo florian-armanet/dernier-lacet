@@ -21,9 +21,19 @@ _Avoid_: auto race, skipped race
 **Time acceleration** (_accélération du temps_):
 Speeding up the clock of a played race through its calm parts.
 
+**Finish line** (_ligne d'arrivée_):
+The end of a stage; a rider's finish time is taken when the front wheel crosses it.
+
+**Ranking** (_classement_):
+The riders of a stage ordered by finish time; riders who have not finished come after, furthest first.
+_Avoid_: standings, leaderboard
+
 **Rider** (_coureur_):
 A cyclist in a race, controlled by the player or by the AI.
 _Avoid_: cyclist, racer
+
+**Sprinter** (_sprinteur_):
+A rider built for the sprint: higher peak power, kept fresh in the wheels until the last few hundred metres.
 
 **Peloton** (_peloton_):
 The main group of riders.

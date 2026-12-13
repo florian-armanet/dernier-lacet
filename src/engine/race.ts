@@ -1,5 +1,6 @@
 // Race state and its fixed-timestep update. Callers read state and send
 // commands; nothing else flows back into the engine (ADR 0002).
+import { createAiState, driveAi } from './ai';
 import { draftFor } from './draft';
 import {
   attackPowerRatio,
@@ -10,7 +11,7 @@ import {
   type GaugeKind,
 } from './energy';
 import { DEFAULT_PARAMS, FIXED_TIMESTEP, type EngineParams } from './params';
-import { nextSpeed, resistiveForce, type Body } from './physics';
+import { nextSpeed, resistiveForce, riderBody, type Body } from './physics';
 import { createRng, type Rng } from './rng';
 import {
   DEFAULT_PROFILE,
@@ -27,16 +28,24 @@ export interface RiderSetup {
   distance?: number;
   lateral?: number;
   speed?: number;
+  /** Present for a rider driven by the AI; absent for the player's rider. */
+  ai?: { sprinter?: boolean };
 }
+
+/** Default stage length of the prototype, m. */
+export const DEFAULT_STAGE_LENGTH = 9000;
 
 export interface RaceSetup {
   seed: number;
   riders: readonly RiderSetup[];
+  /** Distance from the start to the finish line, m. */
+  stageLength?: number;
   params?: Partial<EngineParams>;
 }
 
 export interface Race {
   params: EngineParams;
+  stageLength: number;
   tick: number;
   /** Seconds since the start. */
   time: number;
@@ -62,9 +71,18 @@ export function createRace(setup: RaceSetup): Race {
       followTargetId: null,
       energy: createEnergy(params),
       command: { ...IDLE_COMMAND },
+      finishTime: null,
+      ai: rider.ai ? createAiState(rider.id, setup.seed, rider.ai.sprinter ?? false, params) : null,
     };
   });
-  return { params, tick: 0, time: 0, riders, rng: createRng(setup.seed) };
+  return {
+    params,
+    stageLength: setup.stageLength ?? DEFAULT_STAGE_LENGTH,
+    tick: 0,
+    time: 0,
+    riders,
+    rng: createRng(setup.seed),
+  };
 }
 
 export function getRider(race: Race, id: RiderId): Rider {
@@ -90,7 +108,9 @@ export function stepRace(race: Race): void {
   const dt = FIXED_TIMESTEP;
 
   // Every decision reads the state at the start of the tick, so the order of
-  // riders in the array never changes the result.
+  // riders in the array never changes the result. AI riders only write their
+  // own command, like the player's input.
+  for (const rider of riders) driveAi(race, rider);
   const drafts = riders.map((rider) => draftFor(rider, riders, params));
   const decisions = riders.map((rider, i) => decide(race, rider, drafts[i] ?? 0));
 
@@ -99,7 +119,13 @@ export function stepRace(race: Race): void {
     const { power, lateral, brakeForce } = decisions[i]!;
     updateEnergy(rider.energy, power / rider.profile.thresholdPower, params, dt);
     rider.speed = nextSpeed(rider.speed, power, brakeForce, body(rider, params), draft, params, dt);
+    const previous = rider.distance;
     rider.distance += rider.speed * dt;
+    if (rider.finishTime === null && rider.distance >= race.stageLength) {
+      // Interpolate within the timestep so riders crossing on the same tick are told apart.
+      const fraction = (race.stageLength - previous) / (rider.distance - previous);
+      rider.finishTime = race.time + fraction * dt;
+    }
     rider.lateral = lateral;
     rider.power = power;
     rider.draft = draft;
@@ -107,6 +133,57 @@ export function stepRace(race: Race): void {
 
   race.tick += 1;
   race.time = race.tick * dt;
+}
+
+/** Whether every rider has crossed the finish line. */
+export function isRaceOver(race: Race): boolean {
+  return race.riders.every((rider) => rider.finishTime !== null);
+}
+
+export interface RankingEntry {
+  /** 1 for the winner. */
+  position: number;
+  riderId: RiderId;
+  /** Null for a rider who has not finished. */
+  finishTime: number | null;
+}
+
+/** Riders by finish time, then riders still racing, furthest first. */
+export function getRanking(race: Race): RankingEntry[] {
+  const order = [...race.riders].sort((a, b) => {
+    if (a.finishTime !== null && b.finishTime !== null) {
+      return a.finishTime - b.finishTime || compareIds(a.id, b.id);
+    }
+    if (a.finishTime !== null) return -1;
+    if (b.finishTime !== null) return 1;
+    return b.distance - a.distance || compareIds(a.id, b.id);
+  });
+  return order.map((rider, i) => ({
+    position: i + 1,
+    riderId: rider.id,
+    finishTime: rider.finishTime,
+  }));
+}
+
+export interface SimulatedRace {
+  race: Race;
+  ranking: RankingEntry[];
+}
+
+/**
+ * Resolves a whole race headless, as fast as possible. Every rider is driven
+ * by the AI, the player's rider included. Stops once every rider has finished
+ * or after `maxSeconds` of race time.
+ */
+export function simulateRace(setup: RaceSetup, maxSeconds?: number): SimulatedRace {
+  const race = createRace({
+    ...setup,
+    riders: setup.riders.map((rider) => ({ ...rider, ai: rider.ai ?? {} })),
+  });
+  const limit = maxSeconds ?? race.stageLength / 4;
+  const maxTicks = Math.round(limit / FIXED_TIMESTEP);
+  while (!isRaceOver(race) && race.tick < maxTicks) stepRace(race);
+  return { race, ranking: getRanking(race) };
 }
 
 /** Advances the race by whole timesteps covering the given duration. */
@@ -122,8 +199,11 @@ interface Decision {
 }
 
 function body(rider: Rider, params: EngineParams): Body {
-  const dragFactor = rider.command.aero ? params.aeroDragFactor : 1;
-  return { mass: rider.profile.mass, dragArea: rider.profile.dragArea * dragFactor };
+  return riderBody(rider.profile, rider.command.aero, params);
+}
+
+function compareIds(a: RiderId, b: RiderId): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 function decide(race: Race, rider: Rider, draft: number): Decision {
@@ -131,6 +211,14 @@ function decide(race: Race, rider: Rider, draft: number): Decision {
   const { command, profile, energy } = rider;
   const dt = FIXED_TIMESTEP;
   const halfRoad = params.roadWidth / 2;
+
+  // Past the finish line the race is over: the rider eases off in a straight line.
+  if (rider.finishTime !== null) {
+    rider.attackRamp = 0;
+    rider.followTargetId = null;
+    const cooldown = Math.min(params.cooldownPowerRatio, powerRatioCap(energy, params));
+    return { power: cooldown * profile.thresholdPower, lateral: rider.lateral, brakeForce: 0 };
+  }
 
   // Attack ramp: held input ramps up, release falls back quickly.
   rider.attackRamp = command.attacking

@@ -1,3 +1,4 @@
+import type { AiState } from './ai';
 import type { Energy } from './energy';
 
 export type RiderId = string;
@@ -62,4 +63,8 @@ export interface Rider {
   followTargetId: RiderId | null;
   energy: Energy;
   command: RiderCommand;
+  /** Race time when the front wheel crossed the finish line, s; null until then. */
+  finishTime: number | null;
+  /** AI state; null for the player's rider. */
+  ai: AiState | null;
 }

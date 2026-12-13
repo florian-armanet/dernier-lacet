@@ -84,6 +84,30 @@ export interface EngineParams {
   bonkPowerRatio: number;
   /** Bonk duration, s. */
   bonkDuration: number;
+
+  // Finish
+  /** Power once past the finish line, as a ratio of threshold power. */
+  cooldownPowerRatio: number;
+
+  // AI riders
+  /** Speed the AI peloton holds, m/s. */
+  aiPaceSpeed: number;
+  /** Speed the AI peloton winds up to near the finish, m/s. */
+  aiFinalPaceSpeed: number;
+  /** Distance to go from which the pace winds up, m. */
+  aiFinalPaceDistance: number;
+  /** Seconds between an AI rider's moves across the peloton (min, max). */
+  aiMoveIntervalMin: number;
+  aiMoveIntervalMax: number;
+  /** Extra power while moving up or dropping back, as a ratio of threshold power. */
+  aiMovePowerRatio: number;
+  /** Distance to go from which sprinters only move up, m. */
+  aiSprinterPositioningDistance: number;
+  /** Distance to go at which a sprinter launches (min, max), m. */
+  aiSprintLaunchMin: number;
+  aiSprintLaunchMax: number;
+  /** Endurance gauge level under which an AI rider takes an endurance gel. */
+  aiGelThreshold: number;
 }
 
 export const DEFAULT_PARAMS: Readonly<EngineParams> = Object.freeze({
@@ -128,4 +152,17 @@ export const DEFAULT_PARAMS: Readonly<EngineParams> = Object.freeze({
 
   bonkPowerRatio: 0.55,
   bonkDuration: 45,
+
+  cooldownPowerRatio: 0.5,
+
+  aiPaceSpeed: 11.1,
+  aiFinalPaceSpeed: 12.5,
+  aiFinalPaceDistance: 1500,
+  aiMoveIntervalMin: 4,
+  aiMoveIntervalMax: 14,
+  aiMovePowerRatio: 0.12,
+  aiSprinterPositioningDistance: 2000,
+  aiSprintLaunchMin: 150,
+  aiSprintLaunchMax: 300,
+  aiGelThreshold: 0.25,
 });
