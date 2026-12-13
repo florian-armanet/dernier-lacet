@@ -1,6 +1,21 @@
-html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe6f2; }
-#scene { display: block; width: 100vw; height: 100vh; }
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #cfe6f2;
+}
+#scene {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
 #hud {
-  position: fixed; top: 16px; left: 16px;
-  font: 600 16px/1.4 system-ui, sans-serif; color: #1b2a33;
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  font:
+    600 16px/1.4 system-ui,
+    sans-serif;
+  color: #1b2a33;
 }

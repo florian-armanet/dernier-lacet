@@ -150,6 +150,8 @@ La conception se termine avant d'écrire du code. Le développement suivra ensui
 3. Le relief, les décors et la météo.
 4. Plusieurs étapes et le mode carrière.
 
+Le prototype se contente d'une étape courte (8 à 10 km). Les étapes suivantes auront une longueur réelle, avec une accélération du temps réglable pendant la course jouée.
+
 ### Le stack technique envisagé
 
 | Brique                      | Choix                                                  |
