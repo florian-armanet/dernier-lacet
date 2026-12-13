@@ -1,51 +1,55 @@
-import * as THREE from 'three';
-import { ENGINE_VERSION } from './engine';
+import {
+  FIXED_TIMESTEP,
+  createPeloton,
+  DEFAULT_STAGE_LENGTH,
+  createRace,
+  isRaceOver,
+  stepRace,
+  type RiderSetup,
+} from './engine';
+import { RaceView } from './render/race-view';
 
-// Step 1 placeholder: proves the Vite + TypeScript + Three.js toolchain works.
+const PLAYER_ID = 'player';
+/** Longest wall time one frame may simulate, s: avoids a burst of steps after a stall. */
+const MAX_FRAME_SECONDS = 0.25;
+/** Race time simulated once every rider has finished, s. */
+const AFTER_RACE_SECONDS = 30;
+/** Shortest stage the `length` URL parameter accepts, m: clears the starting grid. */
+const MIN_STAGE_LENGTH = 100;
+
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
 const hud = document.querySelector<HTMLDivElement>('#hud')!;
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(window.devicePixelRatio);
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xcfe6f2);
-
-const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 500);
-camera.position.set(0, 3, 8);
-camera.lookAt(0, 0, 0);
-
-const road = new THREE.Mesh(
-  new THREE.PlaneGeometry(8, 200),
-  new THREE.MeshToonMaterial({ color: 0x5a5f66 }),
+// Test settings from the URL, e.g. `?seed=3&length=1500`.
+const query = new URLSearchParams(window.location.search);
+const seed = Number(query.get('seed')) || 1;
+const stageLength = Math.max(MIN_STAGE_LENGTH, Number(query.get('length')) || DEFAULT_STAGE_LENGTH);
+// Until controls exist (phase 1, step 5) the AI rides the player's rider.
+const riders = createPeloton({ seed, playerId: PLAYER_ID }).map((rider): RiderSetup =>
+  rider.id === PLAYER_ID ? { ...rider, ai: {} } : rider,
 );
-road.rotation.x = -Math.PI / 2;
-scene.add(road);
+const race = createRace({ seed, riders, stageLength });
+const view = new RaceView(canvas, race, PLAYER_ID);
 
-const rider = new THREE.Mesh(
-  new THREE.CapsuleGeometry(0.3, 1, 4, 8),
-  new THREE.MeshToonMaterial({ color: 0xe0442e }),
-);
-rider.position.y = 0.8;
-scene.add(rider);
+hud.textContent = 'Dernier Lacet — prototype';
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.2));
-const sun = new THREE.DirectionalLight(0xffffff, 1.5);
-sun.position.set(5, 10, 5);
-scene.add(sun);
+let raceOverAt: number | null = null;
+let accumulator = 0;
+let last = performance.now();
 
-hud.textContent = `Dernier Lacet — prototype (moteur ${ENGINE_VERSION})`;
-
-function resize(): void {
-  const { innerWidth: w, innerHeight: h } = window;
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
+function frame(now: number): void {
+  const frameSeconds = Math.min((now - last) / 1000, MAX_FRAME_SECONDS);
+  last = now;
+  accumulator += frameSeconds;
+  while (accumulator >= FIXED_TIMESTEP) {
+    accumulator -= FIXED_TIMESTEP;
+    view.captureState();
+    // Once stopped, the captured state equals the current one, so riders stand still.
+    if (raceOverAt !== null && race.time - raceOverAt > AFTER_RACE_SECONDS) continue;
+    stepRace(race);
+    if (raceOverAt === null && isRaceOver(race)) raceOverAt = race.time;
+  }
+  view.render(accumulator / FIXED_TIMESTEP, frameSeconds);
+  requestAnimationFrame(frame);
 }
-window.addEventListener('resize', resize);
-resize();
-
-renderer.setAnimationLoop((time) => {
-  rider.rotation.y = time / 1000;
-  renderer.render(scene, camera);
-});
+requestAnimationFrame(frame);
