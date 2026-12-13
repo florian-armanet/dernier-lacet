@@ -15,6 +15,7 @@ Browser cycling career game. `CONCEPTION.md` is the design source of truth (Fren
 
 ## Workflow
 
+- The current phase's plan lives in `docs/plan/`: read it at the start of every session to know the next step, and tick a step once the user validates it.
 - The project advances one **step** at a time; a step is a numbered item of the current plan agreed with the user. Finish the step, report, and wait for the user's go before starting the next one.
 - "Phase" means one of the four development phases in `CONCEPTION.md` (phase 1 = prototype). "Stage" always means a race stage.
 - A step is done when `npm run check` and `npm run build` pass.
