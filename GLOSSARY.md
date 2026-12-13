@@ -21,6 +21,10 @@ _Avoid_: auto race, skipped race
 **Time acceleration** (_accélération du temps_):
 Speeding up the clock of a played race through its calm parts.
 
+**Rider** (_coureur_):
+A cyclist in a race, controlled by the player or by the AI.
+_Avoid_: cyclist, racer
+
 **Peloton** (_peloton_):
 The main group of riders.
 _Avoid_: pack, bunch
@@ -43,6 +47,10 @@ _Avoid_: slipstream, shelter
 
 **Follow wheel** (_prendre la roue_):
 Locking onto the rider directly ahead to stay in the draft.
+
+**Threshold power** (_puissance seuil_):
+The power a rider can hold for about an hour; effort, gauges and the bonk are measured against it. Internal only: the player never sees watts.
+_Avoid_: FTP
 
 **Effort level** (_palier d'effort_):
 The power the rider is told to hold, chosen in steps on keyboard or continuously on gamepad.
