@@ -16,6 +16,8 @@ export interface Energy {
   attack: number;
   gels: Record<GaugeKind, number>;
   pendingGels: PendingGel[];
+  /** Whether the attack gauge emptied and has not recovered enough yet. */
+  spent: boolean;
   /** Seconds of bonk left; 0 when not bonking. */
   bonkRemaining: number;
 }
@@ -26,6 +28,7 @@ export function createEnergy(params: EngineParams): Energy {
     attack: 1,
     gels: { endurance: params.gelsPerGauge, attack: params.gelsPerGauge },
     pendingGels: [],
+    spent: false,
     bonkRemaining: 0,
   };
 }
@@ -37,9 +40,9 @@ export function isBonking(energy: Energy): boolean {
 /** Highest power ratio the rider can produce right now. */
 export function powerRatioCap(energy: Energy, params: EngineParams): number {
   if (isBonking(energy)) return params.bonkPowerRatio;
-  // A rider who has emptied the attack gauge cannot go above threshold until
-  // easing off lets it refill.
-  if (energy.attack <= 0) return params.spentPowerRatio;
+  // A rider who has emptied the attack gauge stays capped until it refills to a
+  // usable level; otherwise the first drop back would allow attacking again.
+  if (energy.spent) return params.spentPowerRatio;
   return Infinity;
 }
 
@@ -101,6 +104,9 @@ export function updateEnergy(
     }
   }
   energy.pendingGels = energy.pendingGels.filter((gel) => gel.remaining > 0);
+
+  if (energy.attack <= 0) energy.spent = true;
+  else if (energy.attack >= params.spentRecoveryLevel) energy.spent = false;
 
   // Bonk: both gauges empty caps power for a while.
   if (isBonking(energy)) {

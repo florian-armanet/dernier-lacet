@@ -97,6 +97,16 @@ export function setCommand(race: Race, id: RiderId, command: Partial<RiderComman
   Object.assign(rider.command, command);
 }
 
+/** Changes engine parameters mid-race, for feel tuning. */
+export function setParams(race: Race, params: Partial<EngineParams>): void {
+  Object.assign(race.params, params);
+}
+
+/** Changes a rider's abilities mid-race, for feel tuning. */
+export function setProfile(race: Race, id: RiderId, profile: Partial<RiderProfile>): void {
+  Object.assign(getRider(race, id).profile, profile);
+}
+
 /** Takes a gel for one gauge. Returns false when none is left. */
 export function takeGel(race: Race, id: RiderId, kind: GaugeKind): boolean {
   return takeGelFromEnergy(getRider(race, id).energy, kind, race.params);
@@ -259,7 +269,8 @@ function decide(race: Race, rider: Rider, draft: number): Decision {
 /** Locks onto, keeps or drops the wheel ahead according to the command. */
 function updateFollowTarget(race: Race, rider: Rider): Rider | null {
   const { params } = race;
-  if (!rider.command.followWheel) {
+  // An attack drops the wheel: easing off must not bring the rider back behind it.
+  if (!rider.command.followWheel || rider.command.attacking) {
     rider.followTargetId = null;
     return null;
   }

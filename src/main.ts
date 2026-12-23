@@ -4,11 +4,15 @@ import {
   DEFAULT_STAGE_LENGTH,
   createRace,
   isRaceOver,
+  setProfile,
   stepRace,
 } from './engine';
+import { TuningPanel } from './debug/tuning-panel';
+import { loadTuning } from './debug/tuning';
+import { Hud } from './hud/hud';
 import { GamepadDevice } from './input/gamepad';
 import { KeyboardDevice } from './input/keyboard';
-import { KEYBOARD_EFFORT_LEVELS, PlayerControls } from './input/player-controls';
+import { PlayerControls } from './input/player-controls';
 import { RaceView } from './render/race-view';
 
 const PLAYER_ID = 'player';
@@ -20,25 +24,20 @@ const AFTER_RACE_SECONDS = 30;
 const MIN_STAGE_LENGTH = 100;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
-const hud = document.querySelector<HTMLDivElement>('#hud')!;
+const hudRoot = document.querySelector<HTMLDivElement>('#hud')!;
 
 // Test settings from the URL, e.g. `?seed=3&length=1500`.
 const query = new URLSearchParams(window.location.search);
 const seed = Number(query.get('seed')) || 1;
 const stageLength = Math.max(MIN_STAGE_LENGTH, Number(query.get('length')) || DEFAULT_STAGE_LENGTH);
-const riders = createPeloton({ seed, playerId: PLAYER_ID });
-const race = createRace({ seed, riders, stageLength });
+const tuning = loadTuning();
+const riders = createPeloton({ seed, playerId: PLAYER_ID, params: tuning.params });
+const race = createRace({ seed, riders, stageLength, params: tuning.params });
+setProfile(race, PLAYER_ID, tuning.profile);
 const view = new RaceView(canvas, race, PLAYER_ID);
 const controls = new PlayerControls(race, PLAYER_ID, new KeyboardDevice(), new GamepadDevice());
-
-// Placeholder until the HUD (phase 1, step 6): effort level and key reminder.
-function updateHud(): void {
-  const level = Math.round(controls.effortLevel * KEYBOARD_EFFORT_LEVELS);
-  const lock = controls.paceLocked ? ' (bloqué)' : '';
-  hud.innerText =
-    `Effort : ${level} / ${KEYBOARD_EFFORT_LEVELS}${lock}\n` +
-    'Z/S effort · Q/D se placer · Maj freiner · Espace attaquer · E roue · A aéro · 1/2 gels';
-}
+const hud = new Hud(hudRoot, race, PLAYER_ID);
+const tuningPanel = new TuningPanel(document.body, race, PLAYER_ID, tuning);
 
 let raceOverAt: number | null = null;
 let accumulator = 0;
@@ -58,7 +57,8 @@ function frame(now: number): void {
     if (raceOverAt === null && isRaceOver(race)) raceOverAt = race.time;
   }
   view.render(accumulator / FIXED_TIMESTEP, frameSeconds);
-  updateHud();
+  hud.update(controls);
+  tuningPanel.update();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

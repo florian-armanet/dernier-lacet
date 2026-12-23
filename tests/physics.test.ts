@@ -3,6 +3,7 @@ import {
   DEFAULT_PARAMS,
   DEFAULT_PROFILE,
   createRace,
+  draftSaving,
   getRider,
   powerToHoldSpeed,
   runFor,
@@ -22,6 +23,16 @@ describe('power-to-speed model', () => {
     const inWind = powerToHoldSpeed(12.5, body, 0, DEFAULT_PARAMS);
     const sheltered = powerToHoldSpeed(12.5, body, 0.35, DEFAULT_PARAMS);
     expect(sheltered).toBeLessThan(inWind * 0.75);
+  });
+
+  it('reports the share of power the draft saves', () => {
+    const inWind = powerToHoldSpeed(12.5, body, 0, DEFAULT_PARAMS);
+    const sheltered = powerToHoldSpeed(12.5, body, 0.35, DEFAULT_PARAMS);
+    const saving = draftSaving(12.5, body, 0.35, DEFAULT_PARAMS);
+    expect(saving).toBeCloseTo(1 - sheltered / inWind);
+    expect(draftSaving(12.5, body, 0, DEFAULT_PARAMS)).toBe(0);
+    expect(draftSaving(0, body, 0.35, DEFAULT_PARAMS)).toBe(0);
+    expect(draftSaving(5, body, 0.35, DEFAULT_PARAMS)).toBeLessThan(saving);
   });
 
   it('settles at the speed where power matches resistance', () => {

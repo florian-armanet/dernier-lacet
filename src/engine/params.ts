@@ -69,8 +69,10 @@ export interface EngineParams {
   attackRecoveryBelow: number;
   /** Attack gauge refilled per second during recovery. */
   attackRefillRate: number;
-  /** Power cap while the attack gauge is empty, as a ratio of threshold power. */
+  /** Power cap once the attack gauge has emptied, as a ratio of threshold power. */
   spentPowerRatio: number;
+  /** Attack gauge level that lifts the cap again. */
+  spentRecoveryLevel: number;
 
   // Gels
   gelsPerGauge: number;
@@ -140,10 +142,11 @@ export const DEFAULT_PARAMS: Readonly<EngineParams> = Object.freeze({
   enduranceDrainRate: 1 / 150,
   enduranceRefillRate: 0.0005,
   attackDrainStart: 1.2,
-  attackDrainRate: 0.045,
+  attackDrainRate: 0.1,
   attackRecoveryBelow: 1,
   attackRefillRate: 0.01,
-  spentPowerRatio: 1,
+  spentPowerRatio: 0.6,
+  spentRecoveryLevel: 0.1,
 
   gelsPerGauge: 2,
   gelDelay: 15,

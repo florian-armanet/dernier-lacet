@@ -43,6 +43,16 @@ export function powerToHoldSpeed(
   return resistiveForce(speed, body, draft, params) * speed;
 }
 
+/** Draft saving: share of the power needed at this speed that the draft spares, 0..1. */
+export function draftSaving(
+  speed: number,
+  body: Body,
+  draft: number,
+  params: EngineParams,
+): number {
+  return 1 - resistiveForce(speed, body, draft, params) / resistiveForce(speed, body, 0, params);
+}
+
 /** Speed after one timestep under the given power and brake force. */
 export function nextSpeed(
   speed: number,

@@ -68,6 +68,11 @@ export class PlayerControls {
     // Steering away means leaving the wheel; follow wheel would hold the line otherwise.
     if (steer !== 0) followWheel = false;
 
+    // Launching an attack leaves the wheel too. Follow wheel pressed during the
+    // attack asks for the next wheel ahead once the attack ends.
+    const attacking = kb.isHeld(...KEY.attack) || pad.isHeld(PAD.cross);
+    if (attacking && !command.attacking) followWheel = false;
+
     let aero = command.aero;
     if (kb.wasPressed(...KEY.aero) || pad.wasPressed(PAD.circle)) aero = !aero;
 
@@ -75,7 +80,7 @@ export class PlayerControls {
       effort: this.effort,
       steer,
       braking: kb.isHeld(...KEY.brake) || pad.isHeld(PAD.l2),
-      attacking: kb.isHeld(...KEY.attack) || pad.isHeld(PAD.cross),
+      attacking,
       aero,
       followWheel,
     });

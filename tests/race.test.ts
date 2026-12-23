@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PARAMS,
+  createPeloton,
   createRace,
+  getRanking,
   getRider,
   isBonking,
   runFor,
   setCommand,
+  setParams,
+  setProfile,
   stepRace,
   takeGel,
   type Race,
@@ -51,6 +55,46 @@ describe('race with draft', () => {
   });
 });
 
+describe('attack from a wheel', () => {
+  it('drops the wheel, so easing off does not bring the rider back behind it', () => {
+    const race = pair();
+    setCommand(race, 'leader', { effort: 0.6 });
+    setCommand(race, 'follower', { followWheel: true, effort: 0.7 });
+    runFor(race, 10);
+    const follower = getRider(race, 'follower');
+    expect(follower.followTargetId).toBe('leader');
+
+    setCommand(race, 'follower', { attacking: true });
+    runFor(race, 5);
+    expect(follower.followTargetId).toBeNull();
+    const lead = follower.distance - getRider(race, 'leader').distance;
+    expect(lead).toBeGreaterThan(0);
+    expect(lead).toBeLessThan(p.followDropGap);
+
+    setCommand(race, 'follower', { attacking: false });
+    runFor(race, 5);
+    expect(follower.followTargetId).toBeNull();
+    expect(follower.power).toBeCloseTo(
+      0.7 * p.effortMaxPowerRatio * follower.profile.thresholdPower,
+    );
+  });
+});
+
+describe('live tuning', () => {
+  it('changes one race without touching the defaults or other races', () => {
+    const race = pair();
+    const other = pair();
+    setParams(race, { draftPeak: 0 });
+    setProfile(race, 'leader', { sprintPeakRatio: 5 });
+    stepRace(race);
+    stepRace(other);
+    expect(getRider(race, 'follower').draft).toBe(0);
+    expect(getRider(other, 'follower').draft).toBeGreaterThan(0);
+    expect(getRider(other, 'leader').profile.sprintPeakRatio).toBe(3);
+    expect(DEFAULT_PARAMS.draftPeak).toBeGreaterThan(0);
+  });
+});
+
 describe('sprint', () => {
   it('ramps power up to a peak, then decays as the attack gauge empties', () => {
     const race = createRace({ seed: 1, riders: [{ id: 's', speed: 12 }] });
@@ -65,13 +109,62 @@ describe('sprint', () => {
     expect(late).toBeLessThan(peak * 0.75);
   });
 
-  it('stops above threshold once the attack gauge is empty', () => {
+  it('drops below threshold once the attack gauge is empty', () => {
     const race = createRace({ seed: 1, riders: [{ id: 's', speed: 12 }] });
     setCommand(race, 's', { effort: 0.7, attacking: true });
     runFor(race, 60);
     const rider = getRider(race, 's');
-    expect(rider.energy.attack).toBe(0);
+    expect(rider.energy.spent).toBe(true);
     expect(rider.power).toBeCloseTo(p.spentPowerRatio * rider.profile.thresholdPower);
+  });
+});
+
+describe('emptied attack gauge', () => {
+  it('caps power until the gauge has really recovered, even with the attack held', () => {
+    const race = createRace({ seed: 1, riders: [{ id: 's', speed: 12 }] });
+    const rider = getRider(race, 's');
+    rider.energy.attack = 0.01;
+    setCommand(race, 's', { effort: 1, attacking: true });
+    runFor(race, 3);
+    expect(rider.energy.spent).toBe(true);
+    for (let i = 0; i < 60; i++) {
+      stepRace(race);
+      expect(rider.power).toBeCloseTo(p.spentPowerRatio * rider.profile.thresholdPower);
+    }
+
+    setCommand(race, 's', { effort: 0.5, attacking: false });
+    runFor(race, p.spentRecoveryLevel / p.attackRefillRate + 1);
+    expect(rider.energy.spent).toBe(false);
+  });
+});
+
+describe('sprint launch timing', () => {
+  /** Total of the player's positions over several sprints launched at that distance to go. */
+  function positions(launchAt: number): number {
+    let total = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const race = createRace({
+        seed,
+        stageLength: 1500,
+        riders: createPeloton({ seed, playerId: 'player' }),
+      });
+      const player = getRider(race, 'player');
+      setCommand(race, 'player', { followWheel: true, effort: 0.6 });
+      while (player.finishTime === null) {
+        if (race.stageLength - player.distance <= launchAt) {
+          setCommand(race, 'player', { attacking: true, aero: true, effort: 1 });
+        }
+        stepRace(race);
+      }
+      total += getRanking(race).find((entry) => entry.riderId === 'player')!.position;
+    }
+    return total;
+  }
+
+  it('launching too early or too late loses places', () => {
+    const wellTimed = positions(250);
+    expect(positions(700)).toBeGreaterThan(wellTimed);
+    expect(positions(80)).toBeGreaterThan(wellTimed);
   });
 });
 

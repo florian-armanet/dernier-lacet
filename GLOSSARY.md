@@ -55,6 +55,9 @@ A spell spent riding at the front of a group, exposed to the wind, before handin
 The reduction in air resistance a rider gets by riding behind others.
 _Avoid_: slipstream, shelter
 
+**Draft saving** (_énergie économisée_):
+The share of a rider's effort spared by the draft at the current speed, compared with riding alone in the wind.
+
 **Follow wheel** (_prendre la roue_):
 Locking onto the rider directly ahead to stay in the draft.
 

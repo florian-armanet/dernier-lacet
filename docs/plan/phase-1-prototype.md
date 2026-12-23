@@ -26,5 +26,5 @@ Each step ends with `npm run check` and `npm run build` passing, then the user's
 - [x] **3. Headless race**: AI peloton, finish line, ranking, `simulateRace()`. Done when a full race runs in a test without rendering and yields a complete ranking.
 - [x] **4. 3D render**: road, riders, camera, driven by engine state. Done when `npm run dev` shows the race running.
 - [x] **5. Controls**: keyboard, then gamepad, mapped to engine commands. Done when the player can ride the whole stage with either.
-- [ ] **6. HUD**: gauges, draft indicator, speed, distance, position. Done when every value updates live during a race.
-- [ ] **7. Feel tuning**: debug panel to adjust draft, drain and sprint parameters live, then playtests with the user. Done when the user judges the three questions above answered.
+- [x] **6. HUD**: gauges, draft indicator, speed, distance, position. Done when every value updates live during a race.
+- [x] **7. Feel tuning**: debug panel to adjust draft, drain and sprint parameters live, then playtests with the user. Done when the user judges the three questions above answered.

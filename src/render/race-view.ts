@@ -10,6 +10,8 @@ const SKY_COLOR = 0xcfe6f2;
 /** Fictional jerseys for AI riders until teams exist. */
 const JERSEYS = [0x2f6fd0, 0x3aa35b, 0xf2c230, 0xf4f4f0, 0x2b2f36, 0xf08a24, 0x7d4fc4, 0x25a7b8];
 const PLAYER_JERSEY = 0xe0442e;
+/** Jersey and helmet reserved for sprinters, so the player can pick their wheel. */
+const SPRINTER_JERSEY = 0xff5fae;
 
 /** Chase camera, relative to the followed rider: behind and above. */
 const CAMERA_BACK = 8;
@@ -67,11 +69,12 @@ export class RaceView {
 
     this.focusIndex = race.riders.findIndex((rider) => rider.id === focusId);
     if (this.focusIndex < 0) throw new Error(`Unknown rider id: ${focusId}`);
-    this.models = race.riders.map((_, i) => {
+    this.models = race.riders.map((rider, i) => {
       const player = i === this.focusIndex;
+      const sprinter = !player && rider.ai?.sprinter === true;
       const model = new RiderModel({
-        jersey: player ? PLAYER_JERSEY : JERSEYS[i % JERSEYS.length]!,
-        helmet: player ? 0xffffff : JERSEYS[(i + 3) % JERSEYS.length]!,
+        jersey: player ? PLAYER_JERSEY : sprinter ? SPRINTER_JERSEY : JERSEYS[i % JERSEYS.length]!,
+        helmet: player ? 0xffffff : sprinter ? SPRINTER_JERSEY : JERSEYS[(i + 3) % JERSEYS.length]!,
         marked: player,
       });
       this.scene.add(model.root);

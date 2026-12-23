@@ -4,7 +4,7 @@ export const ENGINE_VERSION = '0.1.0';
 export { draftFor, wheelDraft, type DraftPosition } from './draft';
 export { attackPowerRatio, isBonking, type Energy, type GaugeKind } from './energy';
 export { DEFAULT_PARAMS, FIXED_TIMESTEP, type EngineParams } from './params';
-export { powerToHoldSpeed, riderBody, type Body } from './physics';
+export { draftSaving, powerToHoldSpeed, riderBody, type Body } from './physics';
 export { createPeloton, type PelotonOptions } from './peloton';
 export {
   DEFAULT_STAGE_LENGTH,
@@ -14,6 +14,8 @@ export {
   isRaceOver,
   runFor,
   setCommand,
+  setParams,
+  setProfile,
   simulateRace,
   stepRace,
   takeGel,
