@@ -5,8 +5,10 @@ import {
   createRace,
   isRaceOver,
   stepRace,
-  type RiderSetup,
 } from './engine';
+import { GamepadDevice } from './input/gamepad';
+import { KeyboardDevice } from './input/keyboard';
+import { KEYBOARD_EFFORT_LEVELS, PlayerControls } from './input/player-controls';
 import { RaceView } from './render/race-view';
 
 const PLAYER_ID = 'player';
@@ -24,14 +26,19 @@ const hud = document.querySelector<HTMLDivElement>('#hud')!;
 const query = new URLSearchParams(window.location.search);
 const seed = Number(query.get('seed')) || 1;
 const stageLength = Math.max(MIN_STAGE_LENGTH, Number(query.get('length')) || DEFAULT_STAGE_LENGTH);
-// Until controls exist (phase 1, step 5) the AI rides the player's rider.
-const riders = createPeloton({ seed, playerId: PLAYER_ID }).map((rider): RiderSetup =>
-  rider.id === PLAYER_ID ? { ...rider, ai: {} } : rider,
-);
+const riders = createPeloton({ seed, playerId: PLAYER_ID });
 const race = createRace({ seed, riders, stageLength });
 const view = new RaceView(canvas, race, PLAYER_ID);
+const controls = new PlayerControls(race, PLAYER_ID, new KeyboardDevice(), new GamepadDevice());
 
-hud.textContent = 'Dernier Lacet — prototype';
+// Placeholder until the HUD (phase 1, step 6): effort level and key reminder.
+function updateHud(): void {
+  const level = Math.round(controls.effortLevel * KEYBOARD_EFFORT_LEVELS);
+  const lock = controls.paceLocked ? ' (bloqué)' : '';
+  hud.innerText =
+    `Effort : ${level} / ${KEYBOARD_EFFORT_LEVELS}${lock}\n` +
+    'Z/S effort · Q/D se placer · Maj freiner · Espace attaquer · E roue · A aéro · 1/2 gels';
+}
 
 let raceOverAt: number | null = null;
 let accumulator = 0;
@@ -41,6 +48,7 @@ function frame(now: number): void {
   const frameSeconds = Math.min((now - last) / 1000, MAX_FRAME_SECONDS);
   last = now;
   accumulator += frameSeconds;
+  controls.update();
   while (accumulator >= FIXED_TIMESTEP) {
     accumulator -= FIXED_TIMESTEP;
     view.captureState();
@@ -50,6 +58,7 @@ function frame(now: number): void {
     if (raceOverAt === null && isRaceOver(race)) raceOverAt = race.time;
   }
   view.render(accumulator / FIXED_TIMESTEP, frameSeconds);
+  updateHud();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

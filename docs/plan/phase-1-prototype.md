@@ -25,6 +25,6 @@ Each step ends with `npm run check` and `npm run build` passing, then the user's
 - [x] **2. Physics and energy**: power-to-speed model, draft, both gauges, gels, bonk, in `src/engine/`. Done when tests show: a rider in the draft drains less than one in the wind; emptying both gauges triggers the bonk; same seed and commands give the same result.
 - [x] **3. Headless race**: AI peloton, finish line, ranking, `simulateRace()`. Done when a full race runs in a test without rendering and yields a complete ranking.
 - [x] **4. 3D render**: road, riders, camera, driven by engine state. Done when `npm run dev` shows the race running.
-- [ ] **5. Controls**: keyboard, then gamepad, mapped to engine commands. Done when the player can ride the whole stage with either.
+- [x] **5. Controls**: keyboard, then gamepad, mapped to engine commands. Done when the player can ride the whole stage with either.
 - [ ] **6. HUD**: gauges, draft indicator, speed, distance, position. Done when every value updates live during a race.
 - [ ] **7. Feel tuning**: debug panel to adjust draft, drain and sprint parameters live, then playtests with the user. Done when the user judges the three questions above answered.
